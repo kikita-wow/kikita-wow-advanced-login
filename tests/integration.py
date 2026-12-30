@@ -123,4 +123,14 @@ game.execute("click('Удалить сохранённый пароль')".encod
 assert cvars[b"KikitaAdvancedLoginData"]==b""
 auto.execute(b"AccountLoginPasswordEdit:SetText('');show();assert(AccountLoginPasswordEdit:GetText()=='');assert(submits==1)")
 game.execute(b"local count=frameCount;KikitaWoWAdvancedLogin.OpenSettings();assert(count==frameCount)")
+
+# A pre-login VM may retain an old controller after the game VM revokes consent.
+game.execute("check(1,true);click('Применить');click('Разрешить сохранение')".encode())
+stale = login_runtime()
+stale.execute(b"show();AccountLoginPasswordEdit:SetText('ARTIFICIAL-OLD');AccountLogin_Login()")
+assert cvars[b"KikitaAdvancedLoginData"] != b""
+game.execute("click('Удалить сохранённый пароль')".encode())
+assert cvars[b"KikitaAdvancedLoginData"] == b""
+stale.execute(b"AccountLoginPasswordEdit:SetText('ARTIFICIAL-NEW');AccountLogin_Login();assert(submits==2)")
+assert cvars[b"KikitaAdvancedLoginData"] == b"", "stale VM must not restore revoked consent"
 print("PASS: settings UI, explicit consent, separate Lua contexts, fill, one auto-attempt, deletion, native account independence, secret-free export")

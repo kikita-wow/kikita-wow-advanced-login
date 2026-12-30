@@ -122,6 +122,12 @@ function A.ExportSettings()
     if not ok then error(reason or "Хранилище недоступно.") end
     return controller:ExportSettings()
 end
+-- Game-side cleanup. A separate pre-login host must stop its own runtime.
+function A.Uninstall()
+    local cleared, reason = controller:Forget()
+    if cleared and window and window:IsShown() then reload() end
+    return cleared, reason
+end
 function A.PrepareImport(data,schema)
     local ok,reason=controller:Load()
     if not ok then return nil,reason end

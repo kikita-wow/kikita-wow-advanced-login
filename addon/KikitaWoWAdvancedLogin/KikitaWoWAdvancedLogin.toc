@@ -8,10 +8,10 @@
 ## X-Kikita-ID: advanced-login
 ## X-Kikita-Settings-Version: 1
 
-Lib/UI.lua
-Lib/Json.lua
-Lib/SettingsIO.lua
-Lib/TransferUI.lua
-Common/Core.lua
-Common/Storage.lua
+Lib\UI.lua
+Lib\Json.lua
+Lib\SettingsIO.lua
+Lib\TransferUI.lua
+Common\Core.lua
+Common\Storage.lua
 Settings.lua

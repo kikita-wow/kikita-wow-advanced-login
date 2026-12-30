@@ -9,7 +9,7 @@ function Login:Identity()
     local accountEdit = self.api.AccountLoginAccountEdit
     if not accountEdit or type(accountEdit.GetText) ~= "function" then return nil end
     local account = accountEdit:GetText()
-    if type(account) ~= "string" or account == "" then return nil end
+    if type(account) ~= "string" or account == "" or #account > 256 or account:find("[%c]") then return nil end
     local realm
     if self.context then
         local ok, value = pcall(self.context)
@@ -18,10 +18,9 @@ function Login:Identity()
         local ok, value = pcall(self.api.GetCVar, "realmList")
         if ok and type(value) == "string" and value ~= "" and #value <= 256 then realm = value end
     end
-    if type(realm) ~= "string" or realm == "" then
-        if self.context then return nil end
-        realm = "local-client"
-    end
+    -- An unknown server must never share a credential with another server.
+    if type(realm) ~= "string" or #realm > 256 or not realm:find("%S")
+        or realm:find("[%c]") or realm == "local-client" then return nil end
     return account, realm
 end
 
@@ -62,6 +61,7 @@ function Login:Install(controller)
         if self.token == token then
             local ok, err = controller:BeforeManualLogin()
             if not ok and self.notify then self.notify(err or "Сохранение не выполнено.") end
+            if not ok and controller.automatic then return end
         end
         return original(...)
     end

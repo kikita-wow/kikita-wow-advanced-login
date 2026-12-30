@@ -141,4 +141,77 @@ local count = core.showCount or 0
 api.AccountLogin:Run("OnShow")
 equal(core.showCount, count + 1)
 second:Uninstall()
+
+-- A different server must never receive an injected password.
+local guardedLogin = Login.New(api)
+local guarded = Core.New(storage, guardedLogin)
+values.realmList = "test.realm"
+api.AccountLoginAccountEdit:SetText("test-user")
+api.AccountLoginPasswordEdit:SetText("")
+assert(storage:Write({ account="test-user", realm="test.realm", password="synthetic", autoLogin=false }))
+assert(guardedLogin:Install(guarded))
+guarded:OnShow()
+guarded:Tick(0.1)
+equal(api.AccountLoginPasswordEdit:GetText(), "synthetic")
+values.realmList = "other.realm"
+guarded:Tick(0.1)
+equal(api.AccountLoginPasswordEdit:GetText(), "")
+values.realmList = nil
+equal(guardedLogin:Identity(), nil)
+guarded:OnShow()
+guarded:Tick(0.1)
+equal(api.AccountLoginPasswordEdit:GetText(), "")
+values.realmList = "local-client"
+equal(guardedLogin:Identity(), nil)
+
+-- Revocation in another Lua context must not be undone by a stale controller.
+values.realmList = "test.realm"
+assert(guarded:Load())
+values.KikitaAdvancedLoginData = ""
+api.AccountLoginPasswordEdit:SetText("manual-synthetic")
+api.AccountLogin_Login()
+equal(values.KikitaAdvancedLoginData, "")
+equal(guarded.rememberPassword, false)
+
+-- A changed auto-login preference must not be restored from a stale controller.
+assert(storage:Write({ account="test-user", realm="test.realm", password="synthetic", autoLogin=true }))
+assert(guarded:Load())
+assert(storage:Write({ account="test-user", realm="test.realm", password="synthetic", autoLogin=false }))
+api.AccountLoginPasswordEdit:SetText("manual-synthetic")
+api.AccountLogin_Login()
+equal(assert(storage:Read()).autoLogin, false)
+equal(guarded.autoLogin, false)
+
+-- Revalidate identity immediately before an automatic native submission.
+assert(storage:Write({ account="test-user", realm="test.realm", password="synthetic", autoLogin=true }))
+api.AccountLoginPasswordEdit:SetText("")
+function guardedLogin:Submit()
+    values.realmList = "other.realm"
+    return api.AccountLogin_Login()
+end
+local beforeCalls = calls
+guarded:OnShow()
+guarded:Tick(0.1)
+equal(calls, beforeCalls)
+equal(api.AccountLoginPasswordEdit:GetText(), "")
+guardedLogin:Uninstall()
+
+-- A stale controller or rejected import cannot restore revoked consent.
+local gameController = Core.New(storage, nil)
+local otherContext = Core.New(storage, nil)
+assert(gameController:Load())
+local stalePlan = assert(gameController:PrepareImport({ rememberPassword=true, autoLogin=false }, 1))
+assert(otherContext:Forget())
+assert(not gameController:Configure(true, false, false))
+assert(not gameController:PrepareImport({ rememberPassword=true, autoLogin=false }, 1))
+assert(not stalePlan.apply())
+assert(stalePlan.rollback())
+equal(storage:Read(), nil)
+
+assert(gameController:Configure(true, false, true))
+local appliedPlan = assert(gameController:PrepareImport({ rememberPassword=true, autoLogin=true }, 1))
+assert(appliedPlan.apply())
+assert(otherContext:Forget())
+assert(not appliedPlan.rollback())
+equal(storage:Read(), nil)
 print("Lua 5.1 contract tests passed")
