@@ -1,32 +1,45 @@
-"""Build settings addon and separate pre-login sources without changing WoW."""
-from pathlib import Path
+"""Build the game addon. The desktop host owns credentials and pre-login runtime."""
+import argparse
+import hashlib
 import shutil
 import zipfile
+from pathlib import Path
 
-repo=Path(__file__).resolve().parents[1]
-shared=repo.parent/".github/shared"
-addon=repo/"addon/KikitaWoWAdvancedLogin"
-for name in ("UI.lua","Json.lua","SettingsIO.lua","TransferUI.lua"):
-    (addon/"Lib").mkdir(exist_ok=True)
-    shutil.copyfile(shared/name,addon/"Lib"/name)
-shutil.copyfile(repo.parent/"kikita-wow-ui/KikitaWoWUI/Media/Kikita-logo.tga",addon/"Lib/Kikita-logo.tga")
-(addon/"Common").mkdir(exist_ok=True)
-for name in ("Core.lua","Storage.lua"):
-    shutil.copyfile(repo/name,addon/"Common"/name)
-dist=repo/"dist"
+repo = Path(__file__).resolve().parents[1]
+addon = repo / "addon/KikitaWoWAdvancedLogin"
+parser = argparse.ArgumentParser()
+parser.add_argument("--sync", action="store_true", help="Refresh shared files from sibling repositories")
+args = parser.parse_args()
+if args.sync:
+    shared = repo.parent / ".github/shared"
+    for name in ("UI.lua", "Json.lua", "SettingsIO.lua", "TransferUI.lua"):
+        (addon / "Lib").mkdir(exist_ok=True)
+        shutil.copyfile(shared / name, addon / "Lib" / name)
+    shutil.copyfile(repo.parent / "kikita-wow-ui/KikitaWoWUI/Media/Kikita-logo.tga", addon / "Lib/Kikita-logo.tga")
+
+toc = (addon / "KikitaWoWAdvancedLogin.toc").read_text(encoding="utf-8-sig")
+for line in toc.splitlines():
+    line = line.strip()
+    if not line or line.startswith("#"):
+        continue
+    if "/" in line or not (addon / line.replace("\\", "/")).is_file():
+        raise ValueError(f"Недопустимый путь TOC: {line}")
+if "## Interface: 30300" not in toc.splitlines():
+    raise ValueError("Неверный Interface")
+
+dist = repo / "dist"
 dist.mkdir(exist_ok=True)
-with zipfile.ZipFile(dist/"kikita-wow-advanced-login-settings.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
-    for file in sorted(addon.rglob("*")):
-        if file.is_file(): z.write(file,"KikitaWoWAdvancedLogin/"+file.relative_to(addon).as_posix())
-    z.write(repo/"LICENSE","KikitaWoWAdvancedLogin/LICENSE")
-with zipfile.ZipFile(dist/"kikita-wow-advanced-login-prelogin-sources.zip","w",compression=zipfile.ZIP_DEFLATED) as z:
-    for name in ("Core.lua","Storage.lua","Login.lua"):
-        z.write(repo/name,"KikitaWoWAdvancedLoginGlue/"+name)
-    z.write(repo/"glue/Bootstrap.lua","KikitaWoWAdvancedLoginGlue/Bootstrap.lua")
-    z.write(repo/"LICENSE","KikitaWoWAdvancedLoginGlue/LICENSE")
-    z.writestr("KikitaWoWAdvancedLoginGlue/README.txt",
-               "Source module only. Order: Core.lua, Storage.lua, Login.lua, Bootstrap.lua.\n"
-               "Requires an existing permitted pre-login Lua host. No client loader or client patches are included.\n"
-               "Installing the settings addon alone does not enable automatic login.\n"
-               "Passwords use reversible local CVar encoding after explicit user consent, not encryption.\n")
-print("Built settings addon and separate pre-login sources; no client files changed")
+output = dist / "kikita-wow-advanced-login.zip"
+files = [p for p in addon.rglob("*") if p.is_file()]
+with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+    def add(name, data):
+        entry = zipfile.ZipInfo("KikitaWoWAdvancedLogin/" + name)
+        entry.compress_type = zipfile.ZIP_DEFLATED
+        entry.external_attr = 0o100644 << 16
+        archive.writestr(entry, data)
+    for file in sorted(files):
+        add(file.relative_to(addon).as_posix(), file.read_bytes())
+    add("LICENSE", (repo / "LICENSE").read_bytes())
+digest = hashlib.sha256(output.read_bytes()).hexdigest()
+(dist / "SHA256SUMS.txt").write_text(f"{digest}  {output.name}\n", encoding="utf-8")
+print(output)

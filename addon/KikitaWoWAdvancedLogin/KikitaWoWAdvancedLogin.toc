@@ -1,8 +1,9 @@
 ## Interface: 30300
 ## OptionalDeps: KikitaWoWUI
+## SavedVariables: KikitaWoWAdvancedLoginDB
 ## Title: Kikita WoW Advanced Login
-## Notes: Advanced Login settings. Requires a separately loaded pre-login component.
-## Notes-ruRU: Настройки Advanced Login. Нужен отдельно загруженный компонент экрана входа.
+## Notes: Login preferences for the Kikita desktop host.
+## Notes-ruRU: Настройки входа для настольной программы Kikita.
 ## Author: Kikita Labs
 ## Version: 0.1.0
 ## X-Kikita-ID: advanced-login
@@ -12,6 +13,5 @@ Lib\UI.lua
 Lib\Json.lua
 Lib\SettingsIO.lua
 Lib\TransferUI.lua
-Common\Core.lua
-Common\Storage.lua
+SettingsData.lua
 Settings.lua
