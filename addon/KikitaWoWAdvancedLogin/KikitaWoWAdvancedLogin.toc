@@ -9,9 +9,14 @@
 ## X-Kikita-ID: advanced-login
 ## X-Kikita-Settings-Version: 1
 
+Lib\Locale.lua
+Lib\Locale-enUS.lua
+Lib\Locale-ruRU.lua
 Lib\UI.lua
 Lib\Json.lua
 Lib\SettingsIO.lua
 Lib\TransferUI.lua
+Locales\enUS.lua
+Locales\ruRU.lua
 SettingsData.lua
 Settings.lua

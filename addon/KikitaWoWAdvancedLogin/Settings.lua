@@ -1,4 +1,6 @@
 local UI, D = KikitaUI, KikitaAdvancedLoginData
+local _, ns = ...
+local L = ns.L
 local A = { settingsVersion=1 }
 KikitaWoWAdvancedLogin = A
 local window, remember, automatic, status
@@ -11,7 +13,7 @@ local function refresh(message)
     remember:SetChecked(db and db.rememberPassword or false)
     automatic:SetChecked(db and db.autoLogin or false)
     updating = false
-    status:SetText(message or err or "Настройки передаются программе после перезагрузки интерфейса.")
+    status:SetText(message or err or L("status.info"))
 end
 
 local function change(keep, auto, clear)
@@ -21,41 +23,41 @@ local function change(keep, auto, clear)
     if not ok then refresh(err); return end
     if clear then
         local cleared, why = D.ClearLegacy()
-        if not cleared then refresh(why .. " Перезагрузите интерфейс для передачи отключения программе."); return end
+        if not cleared then refresh(L("legacy.reload", why)); return end
     end
-    refresh("Настройки изменены. Перезагрузите UI, чтобы программа получила их.")
+    refresh(L("status.changed"))
 end
 
 function A.OpenSettings()
     if not window then
         window = UI.Dialog("KikitaWoWAdvancedLoginWindow", "Kikita WoW Advanced Login", 520, 360)
-        local hint = UI.Label(window, "Пароль хранится в диспетчере учётных данных Windows. Для настройки откройте Advanced Login в настольной программе Kikita.", 12, "textMuted")
+        local hint = UI.Label(window, L("window.hint"), 12, "textMuted")
         hint:SetPoint("TOPLEFT", 24, -68); hint:SetWidth(470); hint:SetHeight(52)
-        remember = UI.Check(window, "Запоминать пароль для выбранного профиля", false, function(value)
+        remember = UI.Check(window, L("check.remember"), false, function(value)
             local db = D.Initialize()
             if db then change(value, value and db.autoLogin or false, not value) else refresh() end
         end)
         remember:SetPoint("TOPLEFT", 24, -128)
-        automatic = UI.Check(window, "Автоматический вход (включает запоминание)", false, function(value)
+        automatic = UI.Check(window, L("check.auto"), false, function(value)
             local db = D.Initialize()
             if db then change(value or db.rememberPassword, value, false) else refresh() end
         end)
         automatic:SetPoint("TOPLEFT", 24, -164)
-        local forget = UI.Button(window, {label="Забыть пароль", width=160, onClick=function()
+        local forget = UI.Button(window, {label=L("button.forget"), width=160, onClick=function()
             change(false, false, true)
         end})
         forget:SetPoint("TOPLEFT", 24, -204)
         status = UI.Label(window, "", 12, "textMuted")
         status:SetPoint("TOPLEFT", 24, -250); status:SetWidth(470); status:SetHeight(54)
-        local export = UI.Button(window, {label="Экспорт", width=92, onClick=function()
+        local export = UI.Button(window, {label=L("button.export"), width=92, onClick=function()
             KikitaSettingsIO.OpenTransfer(false, "advanced-login")
         end})
         export:SetPoint("BOTTOMLEFT", 24, 20)
-        local import = UI.Button(window, {label="Импорт", width=92, onClick=function()
+        local import = UI.Button(window, {label=L("button.import"), width=92, onClick=function()
             KikitaSettingsIO.OpenTransfer(true, "advanced-login")
         end})
         import:SetPoint("LEFT", export, "RIGHT", 6, 0)
-        local reload = UI.Button(window, {label="Перезагрузить UI", width=165, variant="primary", onClick=function()
+        local reload = UI.Button(window, {label=L("button.reload"), width=165, variant="primary", onClick=function()
             local ok, err = UI.Reload()
             if not ok then refresh(err) end
         end})
@@ -93,7 +95,7 @@ end)
 KikitaAddonsRegistry = KikitaAddonsRegistry or {}
 KikitaAddonsRegistry["advanced-login"] = {
     addon="KikitaWoWAdvancedLogin", title="Kikita WoW Advanced Login",
-    description="Настройки запоминания пароля и автоматического входа",
+    description=L("addon.description"),
     settingsVersion=1, open=A.OpenSettings, exportSettings=A.ExportSettings, prepareImport=A.PrepareImport,
 }
 SLASH_KIKITAADVANCEDLOGIN1 = "/kial"

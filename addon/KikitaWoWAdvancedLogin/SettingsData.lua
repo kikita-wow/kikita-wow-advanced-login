@@ -1,15 +1,17 @@
 -- Only preferences live in SavedVariables. Credentials belong to the desktop host.
+local _, ns = ...
+local L = ns.L
 local D = {}
 KikitaAdvancedLoginData = D
 
 local function validate(data)
     if type(data) ~= "table" or type(data.rememberPassword) ~= "boolean"
         or type(data.autoLogin) ~= "boolean" or (data.autoLogin and not data.rememberPassword) then
-        return nil, "Некорректные настройки Advanced Login."
+        return nil, L("data.invalid")
     end
     for key in pairs(data) do
         if key ~= "rememberPassword" and key ~= "autoLogin" then
-            return nil, "Неизвестное поле настроек Advanced Login."
+            return nil, L("data.unknownField")
         end
     end
     return { rememberPassword=data.rememberPassword, autoLogin=data.autoLogin }
@@ -28,7 +30,7 @@ function D.Initialize()
             or db.revision > 9007199254740990 or db.revision % 1 ~= 0))
         or (db.forgetRevision ~= nil and (type(db.forgetRevision) ~= "number" or db.forgetRevision < 0
             or db.forgetRevision > (db.revision or 0) or db.forgetRevision % 1 ~= 0)) then
-        return nil, "Неизвестная или повреждённая версия настроек. Исходные данные сохранены."
+        return nil, L("data.corrupt")
     end
     return db
 end
@@ -40,12 +42,12 @@ function D.Export()
 end
 
 function D.Set(remember, auto)
-    if type(remember) ~= "boolean" or type(auto) ~= "boolean" then return nil, "Некорректные настройки." end
+    if type(remember) ~= "boolean" or type(auto) ~= "boolean" then return nil, L("data.badValues") end
     local db, err = D.Initialize()
     if not db then return nil, err end
     if auto then remember = true end
     if db.rememberPassword ~= remember or db.autoLogin ~= auto then
-        if (db.revision or 0) >= 9007199254740990 then return nil, "Исчерпана ревизия настроек." end
+        if (db.revision or 0) >= 9007199254740990 then return nil, L("data.revision") end
         if db.rememberPassword and not remember then db.forgetRevision = (db.forgetRevision or 0) + 1 end
         db.rememberPassword, db.autoLogin = remember, auto
         db.revision = (db.revision or 0) + 1
@@ -57,7 +59,7 @@ function D.Forget()
     local db, err = D.Initialize()
     if not db then return nil, err end
     if db.rememberPassword then return D.Set(false, false) end
-    if (db.revision or 0) >= 9007199254740990 then return nil, "Исчерпана ревизия настроек." end
+    if (db.revision or 0) >= 9007199254740990 then return nil, L("data.revision") end
     db.revision = (db.revision or 0) + 1
     db.forgetRevision = (db.forgetRevision or 0) + 1
     return true
@@ -68,42 +70,42 @@ end
 function D.ClearLegacy()
     if type(GetCVar) ~= "function" or type(SetCVar) ~= "function" then return true end
     local ok, value = pcall(GetCVar, "KikitaAdvancedLoginData")
-    if not ok then return nil, "Не удалось проверить старую запись." end
+    if not ok then return nil, L("legacy.check") end
     if value == nil or value == "" then return true end
     if type(value) ~= "string" or #value > 8192 or #value < 19 or (#value - 5) % 2 ~= 0
         or not value:match("^KAL1_3[01][0-9A-F]+$") then
-        return nil, "Старая запись неизвестного формата оставлена без изменений."
+        return nil, L("legacy.unknown")
     end
     local written = pcall(SetCVar, "KikitaAdvancedLoginData", "")
     local checked, current = pcall(GetCVar, "KikitaAdvancedLoginData")
-    if not written or not checked or current ~= "" then return nil, "Очистка старой записи не подтверждена." end
+    if not written or not checked or current ~= "" then return nil, L("legacy.unconfirmed") end
     return true
 end
 
 function D.PrepareImport(data, schema)
-    if schema ~= 1 then return nil, "Неподдерживаемая схема Advanced Login." end
+    if schema ~= 1 then return nil, L("import.schema") end
     local nextData, err = validate(data)
     if not nextData then return nil, err end
-    if KikitaWoWAdvancedLoginDB == nil then return nil, "Настройки ещё не загружены." end
+    if KikitaWoWAdvancedLoginDB == nil then return nil, L("import.notLoaded") end
     local db, problem = D.Initialize()
     if not db then return nil, problem end
     -- An import cannot grant fresh consent for storing a password or submitting it.
     if (nextData.rememberPassword and not db.rememberPassword)
         or (nextData.autoLogin and not db.autoLogin) then
-        return nil, "Сначала включите нужные разрешения в окне Advanced Login."
+        return nil, L("import.consent")
     end
     local oldRemember, oldAuto, oldRevision, oldForget = db.rememberPassword, db.autoLogin, db.revision, db.forgetRevision
     local revision = oldRevision or 0
     local applied, appliedRevision = false, nil
     return {
-        summary="Настройки Advanced Login. Пароль и профиль остаются на этом ПК.",
+        summary=L("import.summary"),
         requiresReload=true,
         apply=function()
             local current, failure = D.Initialize()
             if not current then return nil, failure end
             if current ~= db or current.rememberPassword ~= oldRemember or current.autoLogin ~= oldAuto
                 or (current.revision or 0) ~= revision then
-                return nil, "Настройки изменились. Повторите импорт."
+                return nil, L("import.changed")
             end
             local ok, why = D.Set(nextData.rememberPassword, nextData.autoLogin)
             if ok then applied=true; appliedRevision=current.revision or 0 end
@@ -115,7 +117,7 @@ function D.PrepareImport(data, schema)
             if not current then return nil, failure end
             if current ~= db or (current.revision or 0) ~= appliedRevision
                 or current.rememberPassword ~= nextData.rememberPassword or current.autoLogin ~= nextData.autoLogin then
-                return nil, "Настройки изменились. Откат отменён."
+                return nil, L("import.rollback")
             end
             current.rememberPassword, current.autoLogin, current.revision, current.forgetRevision = oldRemember, oldAuto, oldRevision, oldForget
             applied=false

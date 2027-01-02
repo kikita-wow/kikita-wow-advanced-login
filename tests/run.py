@@ -16,7 +16,7 @@ with zipfile.ZipFile(repo / "dist/kikita-wow-advanced-login.zip") as archive:
     toc = archive.read(folder + "/" + folder + ".toc").decode("utf-8-sig")
     paths = [p.strip() for p in toc.splitlines() if p.strip() and not p.startswith("#")]
     assert all("/" not in p for p in paths)
-    assert "Lib\\UI.lua" in paths and paths[0] == "Lib\\UI.lua"
+    assert "Lib\\UI.lua" in paths and paths[0] == "Lib\\Locale.lua"
     for separate in (False, True) if args.ui else (False,):
         lua = lua51.LuaRuntime(unpack_returned_tuples=True)
         lua.execute((repo / "tests/mock.lua").read_text(encoding="utf-8"))
@@ -30,8 +30,16 @@ with zipfile.ZipFile(repo / "dist/kikita-wow-advanced-login.zip") as archive:
             assert lua.eval("KikitaUI ~= nil")
         else:
             assert lua.eval("KikitaUI == nil")
+        load = lua.eval("function(code, ns) assert(loadstring(code))('KikitaWoWAdvancedLogin', ns) end")
+        ns = lua.table()
+        lua.execute("function GetLocale() return 'ruRU' end")
         for p in paths:
-            lua.execute(archive.read(folder + "/" + p.replace("\\", "/")).decode("utf-8-sig"))
+            load(archive.read(folder + "/" + p.replace("\\", "/")).decode("utf-8-sig"), ns)
         lua.execute("FireEvent('ADDON_LOADED','KikitaWoWAdvancedLogin')")
         lua.execute((repo / "tests/contract.lua").read_text(encoding="utf-8"))
         print("PASS", "separate UI" if separate else "native fallback")
+
+# Локали: ruRU, enUS, deDE.
+check = lua51.LuaRuntime()
+check.globals().arg = check.table_from([str(Path(__file__).resolve().parents[1])])
+check.execute((Path(__file__).resolve().parent / "locale.lua").read_text(encoding="utf-8"))

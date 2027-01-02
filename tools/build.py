@@ -12,7 +12,7 @@ parser.add_argument("--sync", action="store_true", help="Refresh shared files fr
 args = parser.parse_args()
 if args.sync:
     shared = repo.parent / ".github/shared"
-    for name in ("UI.lua", "Json.lua", "SettingsIO.lua", "TransferUI.lua"):
+    for name in ("Locale.lua", "Locale-enUS.lua", "Locale-ruRU.lua", "UI.lua", "Json.lua", "SettingsIO.lua", "TransferUI.lua"):
         (addon / "Lib").mkdir(exist_ok=True)
         shutil.copyfile(shared / name, addon / "Lib" / name)
     shutil.copyfile(repo.parent / "kikita-wow-ui/KikitaWoWUI/Media/Kikita-logo.tga", addon / "Lib/Kikita-logo.tga")
