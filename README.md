@@ -1,6 +1,6 @@
 # Kikita WoW Advanced Login
 
-Игровые настройки входа для WoW 3.3.5a и встроенного модуля настольной программы [Kikita WoW](https://github.com/kikita-wow/kikita-wow-addon-manager). Версия 0.1.1 Beta предназначена для проверки в клиенте.
+Игровые настройки входа для WoW 3.3.5a и встроенного модуля настольной программы [Kikita WoW](https://github.com/kikita-wow/kikita-wow-addon-manager). Версия 0.1.2 Beta предназначена для проверки в клиенте.
 
 ## Настройка
 

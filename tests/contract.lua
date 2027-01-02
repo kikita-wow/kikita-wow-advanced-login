@@ -47,7 +47,8 @@ assert(not D.PrepareImport({rememberPassword=false,autoLogin=false},1))
 assert(KikitaWoWAdvancedLoginDB == nil)
 KikitaWoWAdvancedLoginDB = saved
 local legacy = "KAL1_30303A303A303A"
-function GetCVar(key) assert(key=="KikitaAdvancedLoginData"); return legacy end
+-- The kit reads the screen size; the addon may read only its old variable.
+function GetCVar(key) if key=="gxResolution" then return end assert(key=="KikitaAdvancedLoginData"); return legacy end
 function SetCVar(key,value) assert(key=="KikitaAdvancedLoginData"); legacy=value end
 assert(D.Export().password == nil and D.Export().account == nil)
 assert(D.ClearLegacy() and legacy=="")
