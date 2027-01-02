@@ -62,3 +62,71 @@ A.OpenSettings()
 assert(frameCount==count)
 assert(KikitaUI.RegisterView and KikitaUI.Reload)
 assert(KikitaUI.Reload() and reloaded)
+
+-- The window: switches, the reminder until reload, and confirmation before a password goes.
+local db = KikitaWoWAdvancedLoginDB
+db.rememberPassword, db.autoLogin = false, false
+assert(D.Load()); A.OpenSettings(); A.Refresh()
+local L = function(key) return WINDOW_NS.L(key) end
+local function find(text)
+    for _, f in ipairs(allFrames) do
+        if f.kind == "Button" and f.scripts.OnClick
+            and ((f.label and f.label.text == text) or f.text == text) then return f end
+    end
+    error("no button: " .. text)
+end
+local fill, submit, forget = find(L("switch.fill")), find(L("switch.submit")), find(L("button.forget"))
+local function click(f) f.scripts.OnClick(f, "LeftButton") end
+local function shows(key)
+    local want = L(key)
+    for _, f in ipairs(allFrames) do
+        local node, visible = f, f.text == want
+        while visible and node do visible = node.shown; node = node.parent end
+        if visible then return true end
+    end
+    return false
+end
+-- Which confirmation is open: the kit builds its own window, the native skin a game popup.
+local function accept()
+    if popup then local p = popup; popup = nil; p.OnAccept(); return true end
+    for _, f in ipairs(allFrames) do
+        if f.accept and f.spec and f.shown then click(f.accept); return true end
+    end
+    return false
+end
+local function cancel()
+    if popup then popup = nil; return end
+    for _, f in ipairs(allFrames) do if f.accept and f.spec and f.shown then f:Hide() end end
+end
+
+assert(not D.Pending() and shows("hint.off"))
+click(submit)
+assert(db.rememberPassword and db.autoLogin and fill:GetChecked() and shows("pending.settings"))
+-- Switched on in this session only: the app can't hold a password yet, so nothing to confirm.
+click(fill)
+assert(not db.rememberPassword and not db.autoLogin and not accept() and shows("pending.forgot"))
+-- After a reload the reminder is gone and turning the switch off asks first.
+click(fill); assert(D.Load()); A.Refresh()
+assert(shows("hint.on") and not D.Pending())
+local before = db.forgetRevision
+click(fill)
+assert(db.rememberPassword and fill:GetChecked())
+cancel()
+assert(db.rememberPassword and db.forgetRevision == before)
+click(fill); assert(accept())
+assert(not db.rememberPassword and not fill:GetChecked() and db.forgetRevision == before + 1)
+-- The button asks too.
+legacy = ""
+click(forget); assert(db.forgetRevision == before + 1)
+assert(accept() and db.forgetRevision == before + 2)
+-- Reload in combat keeps the reminder and says why.
+combat = true; reloaded = nil
+click(find(L("button.reload")))
+assert(not reloaded)
+combat = false
+-- Damaged settings: nothing is written and the controls are off.
+KikitaWoWAdvancedLoginDB = { settingsVersion=99 }
+A.Refresh()
+assert(not fill:GetChecked() and KikitaWoWAdvancedLoginDB.settingsVersion == 99)
+KikitaWoWAdvancedLoginDB = db
+A.Refresh()

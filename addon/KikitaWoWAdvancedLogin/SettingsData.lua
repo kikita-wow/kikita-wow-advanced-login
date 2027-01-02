@@ -35,6 +35,25 @@ function D.Initialize()
     return db
 end
 
+-- What the host already has: the file written at the last reload.
+local loaded
+
+function D.Load()
+    local db, err = D.Initialize()
+    if not db then return nil, err end
+    loaded = { revision=db.revision or 0, forgetRevision=db.forgetRevision or 0, remember=db.rememberPassword }
+    return db
+end
+
+-- pending: changes the host has not received; forgot: one of them removes the password.
+function D.Pending()
+    local db = D.Initialize()
+    if not db or not loaded then return false, false end
+    return (db.revision or 0) ~= loaded.revision, (db.forgetRevision or 0) > loaded.forgetRevision
+end
+
+function D.MayBeSaved() return not loaded or loaded.remember end
+
 function D.Export()
     local db, err = D.Initialize()
     if not db then error(err) end

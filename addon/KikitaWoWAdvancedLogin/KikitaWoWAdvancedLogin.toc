@@ -2,10 +2,10 @@
 ## OptionalDeps: KikitaWoWUI
 ## SavedVariables: KikitaWoWAdvancedLoginDB
 ## Title: Kikita WoW Advanced Login
-## Notes: Login preferences for the Kikita desktop host.
+## Notes: Sign-in settings for the Kikita desktop app.
 ## Notes-ruRU: Настройки входа для настольной программы Kikita.
 ## Author: Kikita Labs
-## Version: 0.1.2
+## Version: 1.0.0
 ## X-Kikita-ID: advanced-login
 ## X-Kikita-Settings-Version: 1
 

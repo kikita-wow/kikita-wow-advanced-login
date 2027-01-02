@@ -36,6 +36,7 @@ with zipfile.ZipFile(repo / "dist/kikita-wow-advanced-login.zip") as archive:
         for p in paths:
             load(archive.read(folder + "/" + p.replace("\\", "/")).decode("utf-8-sig"), ns)
         lua.execute("FireEvent('ADDON_LOADED','KikitaWoWAdvancedLogin')")
+        lua.globals().WINDOW_NS = ns
         lua.execute((repo / "tests/contract.lua").read_text(encoding="utf-8"))
         print("PASS", "separate UI" if separate else "native fallback")
 

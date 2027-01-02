@@ -1,4 +1,5 @@
 combat=false
+time=os.time
 function InCombatLockdown() return combat end
 function IsAddOnLoaded(name) return name=="KikitaWoWUI" end
 function GetAddOnMetadata() return "0.2.0" end
@@ -80,3 +81,7 @@ UIParent:SetSize(1000,768)
 DEFAULT_CHAT_FRAME=CreateFrame("Frame")
 function DEFAULT_CHAT_FRAME:AddMessage() end
 GameTooltip=CreateFrame("GameTooltip")
+StaticPopupDialogs={}
+popup=nil
+function StaticPopup_Show(name) popup=StaticPopupDialogs[name] end
+function GetAddOnMetadata() return "1.0.0" end
